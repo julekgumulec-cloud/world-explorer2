@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>World Explorer — Satellite</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d12;color:#f4f6f8;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+#app{position:relative;width:100vw;height:100dvh;overflow:hidden;background:#080d12}
+#map{position:absolute;inset:0;background:#17231e}
+.leaflet-container{background:#17231e}.leaflet-control-attribution{font-size:9px!important;background:#101820c9!important;color:#d4dce2!important}.leaflet-control-attribution a{color:#fff!important}
+.leaflet-control-zoom{border:0!important;box-shadow:none!important}.leaflet-control-zoom a{background:#111a22e8!important;color:white!important;border:1px solid #ffffff25!important}
+.crosshair{position:absolute;z-index:500;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 1px 3px #000)}
+.crosshair:before,.crosshair:after{content:"";position:absolute;background:#fff;border-radius:2px}.crosshair:before{width:1.5px;height:26px;left:12px}.crosshair:after{height:1.5px;width:26px;top:12px}
+.centerdot{position:absolute;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);border-radius:50%;background:#ff594f;border:1px solid white}
+.topbar{position:absolute;z-index:600;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.logo{font-size:12px;font-weight:800;letter-spacing:2px;text-shadow:0 1px 8px #000}.pill{font-size:10px;letter-spacing:.7px;padding:7px 10px;border:1px solid #ffffff35;border-radius:30px;background:#0b1118a8;backdrop-filter:blur(12px)}
+.panel{position:absolute;z-index:600;left:14px;bottom:14px;width:min(330px,calc(100% - 28px));padding:15px 16px 13px;border:1px solid #ffffff22;border-radius:17px;background:#0b1118d9;backdrop-filter:blur(18px);box-shadow:0 10px 40px #0005}
+.placehead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.eyebrow{font-size:9px;letter-spacing:1.5px;color:#aab7c2;font-weight:700}.city{font-size:23px;line-height:1.15;font-weight:720;letter-spacing:-.5px;margin-top:5px;overflow-wrap:anywhere}.flag{width:42px;height:29px;object-fit:cover;border-radius:5px;border:1px solid #ffffff55;box-shadow:0 2px 8px #0006}
+.region{font-size:12px;color:#b5c0c9;margin-top:5px}.line{height:1px;background:#ffffff1b;margin:12px 0}.meta{display:flex;justify-content:space-between;gap:10px}.label{font-size:9px;letter-spacing:1px;color:#9eabb6}.value{font-size:12px;font-weight:650;margin-top:4px}.population{text-align:right}
+.buttons{display:flex;gap:7px;margin-top:13px}.btn{border:1px solid #ffffff27;background:#ffffff10;color:white;border-radius:10px;padding:9px 11px;font-size:11px;font-weight:650;flex:1;white-space:nowrap;cursor:pointer}.btn:active{background:#ffffff25}.coords{font-size:9px;color:#a8b3bd;margin-top:10px;display:flex;justify-content:space-between;gap:8px}
+#loading{position:absolute;z-index:700;top:55px;left:50%;transform:translateX(-50%);display:none;background:#0b1118d9;border:1px solid #ffffff2a;border-radius:30px;padding:7px 11px;font-size:10px;white-space:nowrap}
+@media (orientation:portrait){
+ #app{width:100dvh;height:100vw;position:absolute;left:100vw;top:0;transform:rotate(90deg);transform-origin:top left}
+ .panel{width:min(310px,42%);left:14px;bottom:14px}
+ .topbar{top:12px}
+}
+@media (orientation:landscape) and (max-height:500px){
+ .panel{width:285px;padding:11px 13px}.city{font-size:19px}.line{margin:8px 0}.buttons{margin-top:8px}.coords{margin-top:7px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="map"></div>
+ <div class="crosshair"><div class="centerdot"></div></div>
+ <div class="topbar"><div class="logo">WORLD EXPLORER</div><div class="pill">SATELLITE VIEW</div></div>
+ <div id="loading">Odczytywanie lokalizacji…</div>
+ <section class="panel">
+  <div class="placehead"><div><div class="eyebrow">WYBRANA LOKALIZACJA</div><div class="city" id="city">Ładowanie…</div><div class="region" id="region">—</div></div><img class="flag" id="flag" src="https://flagcdn.com/w80/un.png" alt="Flaga lokalizacji"></div>
+  <div class="line"></div>
+  <div class="meta"><div><div class="label">PAŃSTWO</div><div class="value" id="country">—</div></div><div class="population"><div class="label">MIESZKAŃCY</div><div class="value" id="pop">Brak danych</div></div></div>
+  <div class="buttons"><button class="btn" id="nearest">⌖ Najbliższe miasto</button><button class="btn" id="random">↗ Losowe miejsce</button></div>
+  <div class="coords"><span id="coords">—</span><span id="status">Gotowe</span></div>
+ </section>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(()=>{const $=id=>document.getElementById(id);let map,timer,last=0,controller;
+const places=[[35.6895,139.6917],[40.7128,-74.006],[51.5074,-.1278],[48.8566,2.3522],[41.9028,12.4964],[52.2297,21.0122],[19.4326,-99.1332],[-23.5505,-46.6333],[-33.8688,151.2093],[-6.2088,106.8456],[30.0444,31.2357],[-1.2921,36.8219],[55.7558,37.6173],[37.5665,126.978],[25.2048,55.2708],[59.3293,18.0686],[64.1466,-21.9426],[-34.6037,-58.3816],[28.6139,77.209],[43.6532,-79.3832],[-41.2865,174.7762],[-22.9068,-43.1729],[50.0755,14.4378],[47.4979,19.0402],[38.7223,-9.1393]];
+const flag=c=>{const el=$('flag');const code=(c||'').toLowerCase();el.src=/^[a-z]{2}$/.test(code)?'https://flagcdn.com/w80/'+code+'.png':'https://flagcdn.com/w80/un.png';el.alt='Flaga '+(code||'nieznanej lokalizacji')};
+const pop=n=>{let v=Number(String(n||'').replace(/,/g,''));return n&&Number.isFinite(v)?v.toLocaleString('pl-PL'):'Brak danych'};
+const status=s=>$('status').textContent=s;
+async function get(url,signal){let r=await fetch(url,{signal,headers:{'Accept-Language':'pl,en'}});if(!r.ok)throw Error('Network');return r.json()}
+async function lookup(){if(!map)return;let now=Date.now();if(now-last<650)return;last=now;if(controller)controller.abort();controller=new AbortController();let signal=controller.signal,p=map.getCenter();$('coords').textContent=p.lat.toFixed(4)+'°, '+p.lng.toFixed(4)+'°';$('loading').style.display='block';status('Szukam…');
+try{let d=await get('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+p.lat+'&lon='+p.lng+'&zoom=10&addressdetails=1&extratags=1&namedetails=1',signal),a=d.address||{};
+$('city').textContent=a.city||a.town||a.village||a.municipality||a.suburb||a.county||'Nieznane miejsce';$('region').textContent=[a.state||a.region||a.province,a.county&&a.county!==a.city?a.county:null].filter(Boolean).join(' · ')||'Region niedostępny';$('country').textContent=a.country||'Ocean / brak danych';flag(a.country_code);$('pop').textContent=pop(d.extratags?.population||d.namedetails?.population);status('Gotowe')
+}catch(e){if(e.name!=='AbortError'){status('Brak danych');$('city').textContent='Nieznana lokalizacja'}}finally{if(controller?.signal===signal)$('loading').style.display='none'}}
+async function nearest(){let p=map.getCenter();$('loading').style.display='block';status('Szukam miasta…');try{let q='[out:json][timeout:20];(node["place"~"city|town|village"](around:50000,'+p.lat+','+p.lng+');way["place"~"city|town|village"](around:50000,'+p.lat+','+p.lng+'););out center tags;';let d=await get('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));let arr=(d.elements||[]).map(x=>({lat:x.lat??x.center?.lat,lon:x.lon??x.center?.lon})).filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lon));if(!arr.length)throw Error();arr.sort((a,b)=>map.distance(p,[a.lat,a.lon])-map.distance(p,[b.lat,b.lon]));map.flyTo([arr[0].lat,arr[0].lon],12,{duration:2})}catch(e){status('Nie znaleziono miasta')}finally{$('loading').style.display='none'}}
+function random(){map.flyTo(places[Math.floor(Math.random()*places.length)],11,{duration:2.5});status('Losowanie…')}
+if(window.L){map=L.map('map',{zoomControl:false,worldCopyJump:true,zoomSnap:.25}).setView([20,0],2);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'}).addTo(map);L.control.zoom({position:'topright'}).addTo(map);map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(lookup,500)});$('nearest').onclick=nearest;$('random').onclick=random;lookup();setTimeout(()=>map.invalidateSize(),250)}else{$('city').textContent='Nie udało się załadować mapy';status('Sprawdź internet')}
+window.addEventListener('resize',()=>{if(map)setTimeout(()=>map.invalidateSize(),200)});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+})();
+</script>
+</body></html>
